@@ -86,7 +86,7 @@ const Shell = {
     const m = Ui.modal({ judul: 'Ubah kata sandi', lebar: 'kecil', isi: '<div class="fe" hidden></div><div class="gp">' +
       Ui.fld('lama', 'Kata sandi lama', '<input class="inp" id="f_lama" type="password" autocomplete="current-password">') +
       Ui.fld('baru', 'Kata sandi baru', '<input class="inp" id="f_baru" type="password" autocomplete="new-password">', { bantu: 'Minimal 8 karakter, kombinasi huruf dan angka.' }) + '</div>',
-      tombol: [{ label: 'Batal', kelas: 'btn-g' }, { label: 'Simpan', kelas: 'btn-p', aksi: (e, mm, btn) => { return T('auth.ubahSandi', { lama: $('#f_lama', mm.el).value, baru: $('#f_baru', mm.el).value }).then(() => { Ui.toast('Kata sandi berhasil diubah.'); return true; }, er => { Ui.galat(mm.el, er); return false; }); } }] });
+      tombol: [{ label: 'Batal', kelas: 'btn-g' }, { label: 'Simpan', kelas: 'btn-p', aksi: (e, mm, btn) => { return T('auth.ubahSandi', { lama: $('#f_lama', mm.el).value, baru: $('#f_baru', mm.el).value }).then(res => { if (res && res.token) { API.token = res.token; Sesi.simpanToken(res.token); } Ui.toast('Kata sandi berhasil diubah.'); return true; }, er => { Ui.galat(mm.el, er); return false; }); } }] });
   },
   async keluar() {
     this.tutupPop(); try { API.panggil('auth.keluar', {}, { diam: true }).catch(() => { }); } catch (e) { }

@@ -13,7 +13,7 @@ Router.daftar('barang-detail', {
         '<div class="ph"><div class="gap8"><h1>' + esc(b.nama) + '</h1>' + pillStatus(b.status) + '</div><div class="aksi">' +
         (staf ? '<a class="btn" href="#/barang/' + id + '/ubah">' + I('edit') + 'Edit</a><button class="btn" id="aMutasi">' + I('swap') + 'Ajukan Mutasi</button>' : '') +
         (bolehPinjam ? '<button class="btn" id="aPinjam">' + I('loan') + (staf ? 'Catat Peminjaman' : 'Ajukan Pinjam') + '</button>' : '') +
-        '<button class="btn btn-d" id="aRusak">' + I('alert') + 'Tandai Rusak</button>' + (Sesi.admin() ? '<button class="btn btn-g" id="aHapus" title="Hapus barang" aria-label="Hapus barang">' + I('trash') + '</button>' : '') + '</div></div>';
+        (staf ? '<button class="btn btn-d" id="aRusak">' + I('alert') + 'Tandai Rusak</button>' : '') + (Sesi.admin() ? '<button class="btn btn-g" id="aHapus" title="Hapus barang" aria-label="Hapus barang">' + I('trash') + '</button>' : '') + '</div></div>';
       h += '<div class="dt"><div class="card"><div class="foto" id="foto">' + (b.foto_id ? '<img class="fto" alt="Foto ' + esc(b.nama) + '" loading="lazy" referrerpolicy="no-referrer" src="' + fotoUrl(b.foto_id, 800) + '">' : I('image', 'xl')) + '<button type="button" class="qrchip btn sm" id="aQr">' + I('qr', 'sm') + esc(b.kode) + '</button></div>' +
         '<div class="card-h" style="border-top:1px solid var(--garis)"><h2>Informasi Aset</h2></div>' +
         kv('Kode Aset', '<span class="mono">' + esc(b.kode) + '</span>') + kv('Kategori', esc(b.kategori)) + kv('Merek / Tipe', esc(b.merek) || '—') +
