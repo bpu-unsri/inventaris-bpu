@@ -284,6 +284,10 @@ table.t td.n, table.t th.n { text-align: right; white-space: nowrap; }
 .ctr { text-align: center; } .gp { display: grid; gap: 12px; } .m-t { margin-top: 12px; } .m-b { margin-bottom: 16px; } .mut { color: var(--tx3); } .tx2 { color: var(--tx2); } .kuat { font-weight: 600; } .r { text-align: right; } .gap8 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sandi-baru { font-family: var(--mono); font-size: 18px; letter-spacing: .04em; background: var(--subtle); border: 1px dashed var(--garis2); border-radius: 8px; padding: 14px; text-align: center; user-select: all; overflow-wrap: anywhere; }
 .catatan { padding: 10px 14px; border-radius: 8px; font-size: 13px; background: var(--warn-bg); color: var(--warn-tx); }
-.catatan.i { background: var(--info-bg); color: var(--info-tx); }
+.catatan.info { background: var(--info-bg); color: var(--info-tx); line-height: 1.5; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 14px 16px; border-radius: 10px; background: rgba(20,66,202,.04); border: 1px solid var(--garis); }
+.stat-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.stat-row span { font-size: 12px; color: var(--tx3); }
+.stat-row b { font-size: 18px; font-weight: 700; color: var(--tx); }
 .sw { position: relative; width: 40px; height: 22px; display: inline-block; flex: none; } .sw input { opacity: 0; width: 0; height: 0; } .sw span { position: absolute; inset: 0; background: var(--garis2); border-radius: 11px; transition: .15s; cursor: pointer; } .sw span::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .15s; } .sw input:checked + span { background: var(--pri); } .sw input:checked + span::before { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
