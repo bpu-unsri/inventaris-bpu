@@ -17,7 +17,12 @@ Router.daftar('barang-form', {
         Ui.fld('merek', 'Merek / Tipe', '<input class="inp" id="f_merek" maxlength="80" placeholder="Contoh: Apple / A2918" value="' + esc(b.merek) + '">') +
         Ui.fld('nomor_seri', 'Nomor Seri', '<input class="inp" id="f_nomor_seri" maxlength="80" placeholder="Contoh: SN-C02XY123JG5H" value="' + esc(b.nomor_seri) + '">') +
         Ui.fld('tahun', 'Tahun Perolehan', '<input class="inp" id="f_tahun" inputmode="numeric" maxlength="4" placeholder="' + new Date().getFullYear() + '" value="' + esc(b.tahun) + '">', { wajib: !ubah }) +
-        Ui.fld('nilai', 'Nilai Perolehan (Rp)', '<div class="ig"><span class="pre">Rp</span><input class="inp dgn" id="f_nilai" inputmode="numeric" placeholder="0" value="' + esc(b.nilai ? Number(b.nilai).toLocaleString('id-ID') : '') + '"></div>', { wajib: !ubah }) +
+        Ui.fld('nilai', 'Nilai Perolehan per Unit (Rp)', '<div class="ig"><span class="pre">Rp</span><input class="inp dgn" id="f_nilai" inputmode="numeric" placeholder="0" value="' + esc(b.nilai ? Number(b.nilai).toLocaleString('id-ID') : '') + '"></div>', { wajib: !ubah }) +
+        Ui.fld('jumlah', 'Jumlah Unit', '<input class="inp" id="f_jumlah" inputmode="numeric" maxlength="6" placeholder="1" value="' + esc(b.jumlah || 1) + '">', { bantu: ubah && b.jumlah > 1 ? 'Hanya boleh bertambah (NUP yang sudah dicetak tidak dipakai ulang).' : 'Isi lebih dari 1 untuk barang massal (mis. 300 kursi): satu catatan, tiap unit punya NUP sendiri.' }) +
+        (ubah ? Ui.fld('nup_info', 'Rentang NUP', '<input class="inp" id="f_nup_info" readonly value="' + esc(b.jumlah > 1 ? nupTeks(b) : 'Barang tunggal (tanpa NUP)') + '">') : Ui.fld('nup_awal', 'NUP Mulai dari', '<input class="inp" id="f_nup_awal" inputmode="numeric" maxlength="6" placeholder="1" value="1">', { bantu: 'Ubah bila melanjutkan nomor yang sudah ada.' })) +
+        '<div class="fg-sub" id="grpKel" style="display:contents">' +
+        Ui.fld('jumlah_rusak', 'Jumlah Unit Rusak', '<input class="inp" id="f_jumlah_rusak" inputmode="numeric" maxlength="6" placeholder="0" value="' + esc(b.jumlah_rusak || 0) + '">') +
+        Ui.fld('jumlah_hilang', 'Jumlah Unit Hilang', '<input class="inp" id="f_jumlah_hilang" inputmode="numeric" maxlength="6" placeholder="0" value="' + esc(b.jumlah_hilang || 0) + '">') + '</div>' +
         Ui.fld('kondisi', 'Kondisi', '<select class="sel" id="f_kondisi">' + Ui.opsi(m.kondisi, b.kondisi || 'Baik') + '</select>', { wajib: 1 }) +
         Ui.fld('status', 'Status', '<select class="sel" id="f_status"' + (b.status === 'Dipinjam' ? ' disabled' : '') + '>' + (b.status === 'Dipinjam' ? '<option>Dipinjam</option>' : Ui.opsi(m.statusEdit, b.status || 'Tersedia')) + '</select>', { bantu: b.status === 'Dipinjam' ? 'Status berubah otomatis saat barang dikembalikan.' : '' }) +
         Ui.fld('lokasi', 'Lokasi', sel('lokasi', m.lokasi, b.lokasi, 'Pilih lokasi penyimpanan'), { wajib: 1 }) +
@@ -40,14 +45,21 @@ Router.daftar('barang-form', {
       ['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('seret'); }));
       ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('seret'); }));
       dz.addEventListener('drop', e => ambilFile(e.dataTransfer.files[0]));
+      const jm = $('#f_jumlah', ctx.el), kel = $('#grpKel', ctx.el), segarKel = () => { kel.style.display = (parseInt(jm.value, 10) || 1) > 1 ? 'contents' : 'none'; };
+      jm.addEventListener('input', segarKel); segarKel();
       const nilai = $('#f_nilai', ctx.el); nilai.addEventListener('input', () => { const d = nilai.value.replace(/\D/g, ''); nilai.value = d ? Number(d).toLocaleString('id-ID') : ''; });
       f.addEventListener('submit', e => {
         e.preventDefault(); const v = n => $('#f_' + n, f).value.trim(), fl = {};
         ['nama', 'kategori', 'lokasi', 'kondisi'].forEach(n => { if (!v(n)) fl[n] = 'Wajib diisi.'; });
         if (!ubah) ['tahun', 'nilai', 'unit', 'penanggung_jawab'].forEach(n => { if (!v(n)) fl[n] = 'Wajib diisi.'; });
         if (v('tahun') && !/^\d{4}$/.test(v('tahun'))) fl.tahun = 'Tahun 4 digit, mis. 2025.';
+        const bil = (n, min) => { const x = v(n); return x === '' ? true : (/^\d+$/.test(x) && +x >= min); };
+        if (!bil('jumlah', 1)) fl.jumlah = 'Bilangan bulat 1 atau lebih.';
+        if (!ubah && !bil('nup_awal', 1)) fl.nup_awal = 'Bilangan bulat 1 atau lebih.';
+        ['jumlah_rusak', 'jumlah_hilang'].forEach(n => { if (!bil(n, 0)) fl[n] = 'Bilangan bulat 0 atau lebih.'; });
+        if (ubah && b.jumlah > 1 && +(v('jumlah') || 1) < b.jumlah) fl.jumlah = 'Tidak boleh kurang dari ' + b.jumlah + ' (catat unit rusak/hilang di kolom di bawah).';
         if (Object.keys(fl).length) { Ui.galat(f, { fields: fl, message: 'Lengkapi isian yang ditandai.' }); return; }
-        const p = { id: id || undefined, nama: v('nama'), kategori: v('kategori'), merek: v('merek'), nomor_seri: v('nomor_seri'), tahun: v('tahun'), nilai: v('nilai').replace(/\./g, ''), kondisi: v('kondisi'), status: b.status === 'Dipinjam' ? undefined : v('status'), lokasi: v('lokasi'), unit: v('unit'), penanggung_jawab: v('penanggung_jawab'), keterangan: v('keterangan') };
+        const p = { id: id || undefined, nama: v('nama'), kategori: v('kategori'), merek: v('merek'), nomor_seri: v('nomor_seri'), tahun: v('tahun'), nilai: v('nilai').replace(/\./g, ''), kondisi: v('kondisi'), status: b.status === 'Dipinjam' ? undefined : v('status'), lokasi: v('lokasi'), unit: v('unit'), penanggung_jawab: v('penanggung_jawab'), keterangan: v('keterangan'), jumlah: v('jumlah') || '1', nup_awal: ubah ? undefined : (v('nup_awal') || '1'), jumlah_rusak: (+(v('jumlah') || 1) > 1 ? v('jumlah_rusak') || '0' : '0'), jumlah_hilang: (+(v('jumlah') || 1) > 1 ? v('jumlah_hilang') || '0' : '0') };
         if (foto) p.foto = { mime: foto.mime, data: foto.data }; else if (hapusFoto) p.hapus_foto = true;
         Ui.jalankan($('#simpan', f), async () => {
           const r = await T('barang.simpan', p, { sesudah: [['barang.list', {}], ['barang.detail', { id: '$id' }]] });

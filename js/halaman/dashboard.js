@@ -10,7 +10,7 @@ Router.daftar('dashboard', {
       const staf = Sesi.staf(), k = d.kpi;
       const kartu = (ikon, kls, label, nilai, tag, tagKls) => '<div class="card kpi"><div class="r"><div class="ik ' + kls + '">' + I(ikon, 'lg') + '</div>' + (tag ? '<span class="pill ' + (tagKls || 'p-mute') + '">' + esc(tag) + '</span>' : '') + '</div><div class="v">' + nilai + '</div><div class="k">' + label + '</div></div>';
       let h = '<div class="ph"><div><h1>Dashboard Ringkasan</h1><p class="sub">Pantau status aset kantor, peminjaman aktif, dan aktivitas inventaris terkini.</p></div><div class="aksi"><a class="btn" href="#/scan">' + I('scan') + 'Scan QR</a>' + (staf ? '<a class="btn btn-p" href="#/barang/baru">' + I('plus') + 'Tambah Barang</a>' : '') + '</div></div>';
-      h += '<div class="kpis">' + kartu('box', 'ik-pri', 'Total Barang', angka(k.total), '', '') +
+      h += '<div class="kpis">' + kartu('box', 'ik-pri', 'Total Unit Barang', angka(k.total), k.jenis && k.jenis !== k.total ? angka(k.jenis) + ' jenis' : '', 'p-mute') +
         (staf && k.nilai != null ? kartu('money', 'ik-ok', 'Total Nilai Aset', rpSingkat(k.nilai), '', '') : '') +
         kartu('alert', 'ik-bad', 'Barang Rusak', angka(k.rusak), k.rusak ? 'Perlu Tindakan' : '', 'p-menunggu') +
         kartu('loan', 'ik-info', 'Barang Dipinjam', angka(k.dipinjam), k.dipinjam ? k.dipinjam + ' Aktif' : '', 'p-dipinjam') + '</div>';

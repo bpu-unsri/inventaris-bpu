@@ -8,17 +8,17 @@ Router.daftar('barang-detail', {
       if (ctx.basi()) return;
       const b = d.item, staf = Sesi.staf(), st = HST['bd_' + id] = HST['bd_' + id] || { tab: 'mutasi' };
       const kv = (k, v) => '<dl class="kv" style="margin:0"><dt>' + k + '</dt><dd>' + v + '</dd></dl>';
-      const bolehPinjam = b.status === 'Tersedia' && b.kondisi !== 'Rusak Berat' && b.kondisi !== 'Tidak Layak Pakai';
+      const kelompok = b.jumlah > 1, bolehPinjam = !kelompok && b.status === 'Tersedia' && b.kondisi !== 'Rusak Berat' && b.kondisi !== 'Tidak Layak Pakai';
       let h = '<div class="rem"><a href="#/barang">Data Barang</a>' + I('chev-r', 'sm') + '<span class="mono">' + esc(b.kode) + '</span></div>' +
         '<div class="ph"><div class="gap8"><h1>' + esc(b.nama) + '</h1>' + pillStatus(b.status) + '</div><div class="aksi">' +
         (staf ? '<a class="btn" href="#/barang/' + id + '/ubah">' + I('edit') + 'Edit</a><button class="btn" id="aMutasi">' + I('swap') + 'Ajukan Mutasi</button>' : '') +
         (bolehPinjam ? '<button class="btn" id="aPinjam">' + I('loan') + (staf ? 'Catat Peminjaman' : 'Ajukan Pinjam') + '</button>' : '') +
-        (staf ? '<button class="btn btn-d" id="aRusak">' + I('alert') + 'Tandai Rusak</button>' : '') + (Sesi.admin() ? '<button class="btn btn-g" id="aHapus" title="Hapus barang" aria-label="Hapus barang">' + I('trash') + '</button>' : '') + '</div></div>';
+        (staf && kelompok ? '<button class="btn btn-p" id="aNup">' + I('qr') + 'Cetak Label NUP</button>' : '') + (staf ? '<button class="btn btn-d" id="aRusak">' + I('alert') + 'Tandai Rusak</button>' : '') + (Sesi.admin() ? '<button class="btn btn-g" id="aHapus" title="Hapus barang" aria-label="Hapus barang">' + I('trash') + '</button>' : '') + '</div></div>';
       h += '<div class="dt"><div class="card"><div class="foto" id="foto">' + (b.foto_id ? '<img class="fto" alt="Foto ' + esc(b.nama) + '" loading="lazy" referrerpolicy="no-referrer" src="' + fotoUrl(b.foto_id, 800) + '">' : I('image', 'xl')) + '<button type="button" class="qrchip btn sm" id="aQr">' + I('qr', 'sm') + esc(b.kode) + '</button></div>' +
         '<div class="card-h" style="border-top:1px solid var(--garis)"><h2>Informasi Aset</h2></div>' +
-        kv('Kode Aset', '<span class="mono">' + esc(b.kode) + '</span>') + kv('Kategori', esc(b.kategori)) + kv('Merek / Tipe', esc(b.merek) || '—') +
+        kv('Kode Aset', '<span class="mono">' + esc(b.kode) + '</span>') + (kelompok ? kv('Jumlah & NUP', '<b>' + angka(b.jumlah) + ' unit</b> · ' + nupTeks(b) + (b.jumlah_rusak ? ' · <span class="mut">' + angka(b.jumlah_rusak) + ' rusak</span>' : '') + (b.jumlah_hilang ? ' · <span class="mut">' + angka(b.jumlah_hilang) + ' hilang</span>' : '')) : '') + kv('Kategori', esc(b.kategori)) + kv('Merek / Tipe', esc(b.merek) || '—') +
         (staf ? kv('Nomor Seri', b.nomor_seri ? '<span class="mono">' + esc(b.nomor_seri) + '</span>' : '—') : '') +
-        kv(staf ? 'Tahun & Nilai' : 'Tahun', esc(b.tahun || '—') + (staf && b.nilai ? ' · ' + esc(rp(b.nilai)) : '')) +
+        kv(staf ? 'Tahun & Nilai' : 'Tahun', esc(b.tahun || '—') + (staf && b.nilai ? ' · ' + esc(rp(b.nilai)) + (kelompok ? ' / unit (total ' + esc(rp(b.nilai * b.jumlah)) + ')' : '') : '')) +
         kv('Lokasi', esc(b.lokasi)) + kv('Unit Kerja', esc(b.unit) || '—') + (staf ? kv('Penanggung Jawab', esc(b.penanggung_jawab) || '—') : '') +
         kv('Kondisi', pillKondisi(b.kondisi)) + kv('Status', pillStatus(b.status) + (d.pinjamAktif ? ' <span class="mut">oleh ' + esc(d.pinjamAktif.peminjam_nama) + ' (kembali ' + esc(tgl(d.pinjamAktif.rencana_kembali)) + ')</span>' : '')) +
         (staf && b.keterangan ? kv('Keterangan', esc(b.keterangan)) : '') + '</div>';
@@ -38,6 +38,7 @@ Router.daftar('barang-detail', {
       ctx.on('click', '[data-tab]', (e, t) => { st.tab = t.dataset.tab; $$('#tabs button', ctx.el).forEach(x => x.classList.toggle('on', x === t)); isiTab(); });
       const on = (sel, fn) => { const e = $(sel, ctx.el); if (e) e.onclick = fn; };
       on('#aQr', () => bukaQr(b));
+      on('#aNup', () => cetakNup(b));
       on('#aMutasi', () => Mutasi.form(b));
       on('#aPinjam', () => Pinjam.form(b));
       on('#aRusak', () => Pelihara.lapor(b));
