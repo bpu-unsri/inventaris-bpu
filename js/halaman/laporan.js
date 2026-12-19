@@ -17,11 +17,11 @@ Router.daftar('laporan', {
     const dulu = st.jenis === 'pemeriksaan' ? Q('periksa.list', {}) : Promise.resolve(null);
     return dulu.then(daftarSesi => {
       let sesi = daftarSesi ? daftarSesi.items.filter(s => s.status === 'Selesai') : [];
-      if (st.jenis === 'pemeriksaan') { if (!st.sesi && sesi[0]) { st.sesi = sesi[0].id; p.sesi_id = st.sesi; } if (!st.sesi) return { kosongSesi: true }; }
-      return Q('lap.data', p).then(d => ({ d }));
+      if (st.jenis === 'pemeriksaan') { if (!st.sesi && sesi[0]) { st.sesi = sesi[0].id; p.sesi_id = st.sesi; } if (!st.sesi) return { kosongSesi: true, sesi }; }
+      return Q('lap.data', p).then(d => ({ d, sesi }));
     }).then(x => {
       if (ctx.basi()) return;
-      const d = x.d, filter = () => {
+      const sesi = x.sesi || [], d = x.d, filter = () => {
         const sel = (id, daftar, v, ph) => '<div class="fld"><label class="lb" for="' + id + '">' + ph + '</label><select class="sel" id="' + id + '">' + Ui.opsi(daftar, v, 'Semua') + '</select></div>';
         const tg = (id, v, l) => '<div class="fld"><label class="lb" for="' + id + '">' + l + '</label><input class="inp" id="' + id + '" type="date" value="' + esc(v) + '"></div>';
         if (st.jenis === 'inventaris') return tg('fd', st.dari, 'Tanggal input dari') + tg('fs', st.sampai, 'Sampai') + sel('fk', m.kategori, st.kategori, 'Kategori') + sel('fl', m.lokasi, st.lokasi, 'Lokasi') + sel('fo', m.kondisi, st.kondisi, 'Kondisi');
@@ -52,7 +52,7 @@ Router.daftar('laporan', {
       [['fd', 'dari'], ['fs', 'sampai'], ['fk', 'kategori'], ['fl', 'lokasi'], ['fo', 'kondisi'], ['fst', 'status'], ['fse', 'sesi']].forEach(c => { const e = $('#' + c[0], ctx.el); if (e) e.addEventListener('change', () => { HST.laporan[c[1]] = e.value; ulang(); }); });
       const rs = $('#reset', ctx.el); if (rs) rs.onclick = () => { Object.assign(HST.laporan, { dari: '', sampai: '', kategori: '', lokasi: '', kondisi: '', status: '' }); ulang(); };
       if (d) {
-        $('#xl', ctx.el).onclick = e => Ui.jalankan(e.currentTarget, async () => { await muatSkrip('./js/xlsx.js?v=1.2.0'); unduh(Xlsx.buat(d), 'laporan-' + st.jenis + '-' + hariIni() + '.xlsx'); Ui.toast('Berkas Excel diunduh.'); });
+        $('#xl', ctx.el).onclick = e => Ui.jalankan(e.currentTarget, async () => { await muatSkrip('./js/xlsx.js?v=1.2.1'); unduh(Xlsx.buat(d), 'laporan-' + st.jenis + '-' + hariIni() + '.xlsx'); Ui.toast('Berkas Excel diunduh.'); });
         $('#pdf', ctx.el).onclick = e => Ui.jalankan(e.currentTarget, async () => {
           try {
             const r = await API.panggil('lap.pdf', p, { batasMs: 60000 }), bin = atob(r.base64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
