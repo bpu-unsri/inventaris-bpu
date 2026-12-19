@@ -6,7 +6,7 @@ function bukaQr(b) {
   qrSvg(b.kode, 6).then(s => { const bx = $('#qrBox', m.el); if (bx) bx.innerHTML = s; });
 }
 const nup4 = n => String(n).padStart(4, '0');
-function nupTeks(b) { return b.jumlah > 1 ? 'NUP ' + nup4(b.nup_awal) + '–' + nup4(b.nup_awal + b.jumlah - 1) : ''; }
+function nupTeks(b) { return b.jumlah > 1 ? 'NUP ' + nup4(b.nup_awal) + '–' + nup4(b.nup_awal + b.jumlah - 1) : 'NUP ' + nup4(b.nup_awal); }
 /** Cetak label NUP: satu label per unit, QR berisi KODE/NUP. Rentang & jumlah kolom dipilih di modal. */
 function cetakNup(b) {
   const a = b.nup_awal, z = b.nup_awal + b.jumlah - 1;

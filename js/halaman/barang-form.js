@@ -19,13 +19,13 @@ Router.daftar('barang-form', {
         Ui.fld('tahun', 'Tahun Perolehan', '<input class="inp" id="f_tahun" inputmode="numeric" maxlength="4" placeholder="' + new Date().getFullYear() + '" value="' + esc(b.tahun) + '">', { wajib: !ubah }) +
         Ui.fld('nilai', 'Nilai Perolehan per Unit (Rp)', '<div class="ig"><span class="pre">Rp</span><input class="inp dgn" id="f_nilai" inputmode="numeric" placeholder="0" value="' + esc(b.nilai ? Number(b.nilai).toLocaleString('id-ID') : '') + '"></div>', { wajib: !ubah }) +
         Ui.fld('jumlah', 'Jumlah Unit', '<input class="inp" id="f_jumlah" inputmode="numeric" maxlength="6" placeholder="1" value="' + esc(b.jumlah || 1) + '">', { bantu: ubah && b.jumlah > 1 ? 'Hanya boleh bertambah (NUP yang sudah dicetak tidak dipakai ulang).' : 'Isi lebih dari 1 untuk barang massal (mis. 300 kursi): satu catatan, tiap unit punya NUP sendiri.' }) +
-        (ubah ? Ui.fld('nup_info', 'Rentang NUP', '<input class="inp" id="f_nup_info" readonly value="' + esc(b.jumlah > 1 ? nupTeks(b) : 'Barang tunggal (tanpa NUP)') + '">') : Ui.fld('nup_awal', 'NUP Mulai dari', '<input class="inp" id="f_nup_awal" inputmode="numeric" maxlength="6" placeholder="1" value="1">', { bantu: 'Ubah bila melanjutkan nomor yang sudah ada.' })) +
+        Ui.fld('nup_awal', 'NUP Mulai dari (Nomor Urut Pendaftaran)', '<input class="inp" id="f_nup_awal" inputmode="numeric" maxlength="6" placeholder="1" value="' + esc(b.nup_awal || 1) + '"><div class="bt" id="nupInfo"></div>', { bantu: ubah ? 'Mengubah NUP membuat label yang sudah tercetak tidak sesuai lagi.' : '' }) +
         '<div class="fg-sub" id="grpKel" style="display:contents">' +
         Ui.fld('jumlah_rusak', 'Jumlah Unit Rusak', '<input class="inp" id="f_jumlah_rusak" inputmode="numeric" maxlength="6" placeholder="0" value="' + esc(b.jumlah_rusak || 0) + '">') +
         Ui.fld('jumlah_hilang', 'Jumlah Unit Hilang', '<input class="inp" id="f_jumlah_hilang" inputmode="numeric" maxlength="6" placeholder="0" value="' + esc(b.jumlah_hilang || 0) + '">') + '</div>' +
         Ui.fld('kondisi', 'Kondisi', '<select class="sel" id="f_kondisi">' + Ui.opsi(m.kondisi, b.kondisi || 'Baik') + '</select>', { wajib: 1 }) +
         Ui.fld('status', 'Status', '<select class="sel" id="f_status"' + (b.status === 'Dipinjam' ? ' disabled' : '') + '>' + (b.status === 'Dipinjam' ? '<option>Dipinjam</option>' : Ui.opsi(m.statusEdit, b.status || 'Tersedia')) + '</select>', { bantu: b.status === 'Dipinjam' ? 'Status berubah otomatis saat barang dikembalikan.' : '' }) +
-        Ui.fld('lokasi', 'Lokasi', sel('lokasi', m.lokasi, b.lokasi, 'Pilih lokasi penyimpanan'), { wajib: 1 }) +
+        Ui.fld('lokasi', 'Lokasi', sel('lokasi', m.lokasi, b.lokasi, 'Pilih lokasi penyimpanan') + (Sesi.admin() ? '<a href="#" id="tbLokasi" class="kuat" style="display:inline-block;margin-top:6px;font-size:13px">+ Tambah lokasi baru</a>' : ''), { wajib: 1, bantu: Sesi.admin() ? '' : 'Lokasi baru ditambahkan oleh admin di Pengaturan Master.' }) +
         Ui.fld('unit', 'Unit Kerja', sel('unit', m.unit, b.unit, 'Pilih unit kerja'), { wajib: !ubah }) +
         Ui.fld('penanggung_jawab', 'Penanggung Jawab', '<input class="inp" id="f_penanggung_jawab" maxlength="100" placeholder="Nama lengkap pegawai penanggung jawab" value="' + esc(b.penanggung_jawab) + '">', { wajib: !ubah, l: 1 }) +
         Ui.fld('keterangan', 'Keterangan', '<textarea class="tx" id="f_keterangan" maxlength="500" placeholder="Catatan tambahan (opsional)">' + esc(b.keterangan) + '</textarea>', { l: 1 }) +
@@ -46,8 +46,19 @@ Router.daftar('barang-form', {
       ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('seret'); }));
       dz.addEventListener('drop', e => ambilFile(e.dataTransfer.files[0]));
       const jm = $('#f_jumlah', ctx.el), kel = $('#grpKel', ctx.el), segarKel = () => { kel.style.display = (parseInt(jm.value, 10) || 1) > 1 ? 'contents' : 'none'; };
-      jm.addEventListener('input', segarKel); segarKel();
+      const na = $('#f_nup_awal', ctx.el), segarNup = () => { const n = parseInt(na.value, 10) || 1, j = parseInt(jm.value, 10) || 1, z = n + j - 1, i = $('#nupInfo', ctx.el); if (i) i.textContent = 'Nomor: ' + (j > 1 ? nup4(n) + '–' + nup4(z) + ' (' + angka(j) + ' unit).' : nup4(n) + '.'); };
+      jm.addEventListener('input', () => { segarKel(); segarNup(); }); na.addEventListener('input', segarNup); segarKel(); segarNup();
       const nilai = $('#f_nilai', ctx.el); nilai.addEventListener('input', () => { const d = nilai.value.replace(/\D/g, ''); nilai.value = d ? Number(d).toLocaleString('id-ID') : ''; });
+      const tbl = $('#tbLokasi', ctx.el);
+      if (tbl) tbl.onclick = e => {
+        e.preventDefault();
+        Ui.modal({ judul: 'Tambah Lokasi Baru', lebar: 'kecil', isi: '<div class="fe" hidden></div><div class="gp">' + Ui.fld('gedung', 'Gedung', '<input class="inp" id="f_gedung" maxlength="60" placeholder="Contoh: Gedung Utama">', { wajib: 1 }) + Ui.fld('ruangan', 'Ruangan', '<input class="inp" id="f_ruangan" maxlength="60" placeholder="Contoh: Aula Lt. 1">', { wajib: 1 }) + '</div>',
+          tombol: [{ label: 'Batal', kelas: 'btn-g' }, { label: 'Simpan Lokasi', kelas: 'btn-p', aksi: (ev, mm) => {
+            const g = $('#f_gedung', mm.el).value.trim(), r = $('#f_ruangan', mm.el).value.trim(), nama = g + ' - ' + r;
+            return T('master.simpan', { jenis: 'lokasi', gedung: g, ruangan: r, aktif: true }, { sesudah: [['master.data', {}], ['auth.boot', {}]] })
+              .then(() => Q('auth.boot', {})).then(bt => { Sesi.terapkanBoot(bt); const s = $('#f_lokasi', ctx.el); s.innerHTML = Ui.opsi(Sesi.master().lokasi, nama, 'Pilih lokasi penyimpanan'); s.value = nama; Ui.toast('Lokasi "' + nama + '" ditambahkan.'); return true; }, er => { Ui.galat(mm.el, er); return false; });
+          } }] });
+      };
       f.addEventListener('submit', e => {
         e.preventDefault(); const v = n => $('#f_' + n, f).value.trim(), fl = {};
         ['nama', 'kategori', 'lokasi', 'kondisi'].forEach(n => { if (!v(n)) fl[n] = 'Wajib diisi.'; });
@@ -55,14 +66,15 @@ Router.daftar('barang-form', {
         if (v('tahun') && !/^\d{4}$/.test(v('tahun'))) fl.tahun = 'Tahun 4 digit, mis. 2025.';
         const bil = (n, min) => { const x = v(n); return x === '' ? true : (/^\d+$/.test(x) && +x >= min); };
         if (!bil('jumlah', 1)) fl.jumlah = 'Bilangan bulat 1 atau lebih.';
-        if (!ubah && !bil('nup_awal', 1)) fl.nup_awal = 'Bilangan bulat 1 atau lebih.';
+        if (!bil('nup_awal', 1)) fl.nup_awal = 'Bilangan bulat 1 atau lebih.';
         ['jumlah_rusak', 'jumlah_hilang'].forEach(n => { if (!bil(n, 0)) fl[n] = 'Bilangan bulat 0 atau lebih.'; });
         if (ubah && b.jumlah > 1 && +(v('jumlah') || 1) < b.jumlah) fl.jumlah = 'Tidak boleh kurang dari ' + b.jumlah + ' (catat unit rusak/hilang di kolom di bawah).';
         if (Object.keys(fl).length) { Ui.galat(f, { fields: fl, message: 'Lengkapi isian yang ditandai.' }); return; }
-        const p = { id: id || undefined, nama: v('nama'), kategori: v('kategori'), merek: v('merek'), nomor_seri: v('nomor_seri'), tahun: v('tahun'), nilai: v('nilai').replace(/\./g, ''), kondisi: v('kondisi'), status: b.status === 'Dipinjam' ? undefined : v('status'), lokasi: v('lokasi'), unit: v('unit'), penanggung_jawab: v('penanggung_jawab'), keterangan: v('keterangan'), jumlah: v('jumlah') || '1', nup_awal: ubah ? undefined : (v('nup_awal') || '1'), jumlah_rusak: (+(v('jumlah') || 1) > 1 ? v('jumlah_rusak') || '0' : '0'), jumlah_hilang: (+(v('jumlah') || 1) > 1 ? v('jumlah_hilang') || '0' : '0') };
+        const p = { id: id || undefined, nama: v('nama'), kategori: v('kategori'), merek: v('merek'), nomor_seri: v('nomor_seri'), tahun: v('tahun'), nilai: v('nilai').replace(/\./g, ''), kondisi: v('kondisi'), status: b.status === 'Dipinjam' ? undefined : v('status'), lokasi: v('lokasi'), unit: v('unit'), penanggung_jawab: v('penanggung_jawab'), keterangan: v('keterangan'), jumlah: v('jumlah') || '1', nup_awal: v('nup_awal') || '1', jumlah_rusak: (+(v('jumlah') || 1) > 1 ? v('jumlah_rusak') || '0' : '0'), jumlah_hilang: (+(v('jumlah') || 1) > 1 ? v('jumlah_hilang') || '0' : '0') };
         if (foto) p.foto = { mime: foto.mime, data: foto.data }; else if (hapusFoto) p.hapus_foto = true;
         Ui.jalankan($('#simpan', f), async () => {
           const r = await T('barang.simpan', p, { sesudah: [['barang.list', {}], ['barang.detail', { id: '$id' }]] });
+          if (r.jumlah === undefined || String(r.jumlah) !== String(p.jumlah) || String(r.nup_awal) !== String(p.nup_awal)) { Ui.toast('Data tersimpan, tetapi jumlah/NUP tidak ikut tersimpan: backend Apps Script belum diperbarui ke v1.1.1. Deploy ulang (Deploy → Kelola deployment → Edit → Versi baru).', 'bad'); location.hash = '#/barang/' + r.id; return; }
           Ui.toast(r.baru ? 'Barang ' + r.kode + ' berhasil ditambahkan.' : 'Perubahan tersimpan.');
           location.hash = '#/barang/' + r.id;
         }, f);
