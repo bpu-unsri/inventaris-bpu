@@ -89,7 +89,7 @@ const Ui = {
     const cari = () => {
       const q = inp.value.trim().toLowerCase(); if (!q) { list.hidden = true; return; }
       const hasil = daftar.filter(b => (o.saring ? o.saring(b) : true) && (b.kode.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q) || String(b.merek || '').toLowerCase().includes(q))).slice(0, 8);
-      list.hidden = false; list.innerHTML = hasil.length ? hasil.map(b => '<button type="button" data-id="' + esc(b.id) + '"><span>' + esc(b.nama) + '<br><small class="mut">' + esc(b.lokasi || '') + ' · ' + esc(b.status) + '</small></span><span class="kd">' + esc(b.kode) + '</span></button>').join('') : '<div class="kosong">Tidak ada barang yang cocok.</div>';
+      list.hidden = false; list.innerHTML = hasil.length ? hasil.map(b => '<button type="button" data-id="' + esc(b.id) + '"><span>' + esc(b.nama) + '<br><small class="mut">' + esc(b.lokasi || '') + ' · ' + (b.jumlah > 1 ? 'tersedia ' + angka(b.jumlah_tersedia) + ' dari ' + angka(b.jumlah) + ' unit' : esc(b.status)) + '</small></span><span class="kd">' + esc(b.kode) + '</span></button>').join('') : '<div class="kosong">Tidak ada barang yang cocok.</div>';
     };
     inp.addEventListener('input', cari);
     list.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; dipilih = daftar.find(x => x.id === b.dataset.id); list.hidden = true; inp.value = ''; tampil(); if (o.saatPilih) o.saatPilih(dipilih); });
@@ -101,7 +101,7 @@ const Ui = {
 };
 /** Gambar QR sebagai SVG (lazy-load qrcode-generator) */
 function qrSvg(teks, ukuranModul) {
-  return muatSkrip('./js/vendor/qrcode.js?v=1.1.1').then(() => { const q = qrcode(0, 'M'); q.addData(String(teks)); q.make(); return q.createSvgTag({ cellSize: ukuranModul || 6, margin: 0, scalable: true }); });
+  return muatSkrip('./js/vendor/qrcode.js?v=1.2.0').then(() => { const q = qrcode(0, 'M'); q.addData(String(teks)); q.make(); return q.createSvgTag({ cellSize: ukuranModul || 6, margin: 0, scalable: true }); });
 }
 // foto gagal dimuat → placeholder
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.dataset.fb !== '1' && t.classList.contains('fto')) { t.dataset.fb = '1'; t.replaceWith(Object.assign(document.createElement('span'), { innerHTML: I('image', 'xl') })); } }, true);
